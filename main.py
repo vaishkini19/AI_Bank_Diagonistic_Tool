@@ -1,0 +1,1 @@
+print("Hello Banking Diagnosis")
