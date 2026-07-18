@@ -107,3 +107,75 @@ Right now weights are hand-picked and untested against real data — that's fine
 prototype, but if you get access to real (anonymized) support tickets later, you can
 validate and adjust weights by checking whether the matcher's top pick actually matches
 what the ticket's root cause turned out to be.
+
+
+
+Registration diagnosis — frontend
+
+A Vite + React app that calls the FastAPI /diagnose endpoint and renders the confidence-meter
+report: diagnosis, a gauge-style confidence dial, evidence matched/ruled out, recommended action,
+and estimated resolution time.
+
+
+Setup
+
+npm install
+npm run dev
+
+Opens at http://localhost:5173. Make sure the backend is running first:
+
+
+# in the backend project directory
+uvicorn api:app --reload
+
+The frontend expects the API at http://localhost:8000 (see src/api.js — change API_BASE
+there if you run the backend elsewhere).
+
+
+Structure
+
+
+src/App.jsx — top-level state: form vs. report view, loading, error handling, staged loading label
+
+src/components/SymptomForm.jsx — the intake form, mirrors the 10 questions from wizard.py
+
+src/components/ConfidenceGauge.jsx — the dial/gauge visual for the confidence score
+
+src/components/DiagnosisReport.jsx — renders the full report, severity badge, copy/download buttons
+
+src/reportText.js — formats a result as plain text, shared by copy and download
+
+src/api.js — the diagnose() fetch call to the backend
+
+
+Features added after the initial scaffold
+
+
+Severity badge — green "Self-fixable" vs. amber "Needs escalation," based on user_fixable
+
+Copy / download report — resultToText() formats the full diagnosis as plain text; "Copy report" uses the Clipboard API, "Download .txt" triggers a file download
+
+Staged loading label — the button text switches from "Matching evidence…" to "Consulting Claude for an explanation…" partway through the request. Note: the backend does both steps in one HTTP call, so this is a timed UI cue (switches after 900ms), not real progress tracking — it just makes the two-stage pipeline visible during a demo instead of hiding it in one spinner.
+
+
+Design notes
+
+Dark diagnostic-instrument palette (deep teal-ink background, IBM Plex Mono for data/labels,
+Inter for body text) rather than a generic light/cream AI-app look — meant to read like reading
+a signal off an instrument, which fits the "diagnosing a failure from evidence" framing of the
+project. The confidence score is a gauge/dial rather than a progress bar for the same reason.
+
+
+Not yet built (per the project roadmap)
+
+
+A distinct staff-facing escalation report (a second "view" of the same diagnosis, reframed for someone triaging rather than the end user)
+
+Deployment config (this just needs npm run build + any static host, e.g. Vercel/Netlify, once you're ready for Phase 4)
+
+
+A note on testing
+
+This was built and reviewed by hand but not run — the sandbox that built it has no network
+access to install npm packages. Double-check npm run dev works cleanly on your machine before
+relying on it, and let me know if anything breaks.
