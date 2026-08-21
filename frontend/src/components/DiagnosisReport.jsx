@@ -27,20 +27,44 @@ export default function DiagnosisReport({ result, onReset }) {
   }
 
   function handleDownload() {
-    downloadTextFile(`registration-diagnosis-report-${viewMode}.txt`, resultToText(result, viewMode));
+    downloadTextFile(
+      `registration-diagnosis-report-${viewMode}.txt`,
+      resultToText(result, viewMode)
+    );
   }
 
   if (!result.matched) {
+
+  if (result.reason === "low_confidence") {
     return (
       <div className="report">
         <div className="report-header">
-          <span className="eyebrow">No match</span>
-          <h2>Unrecognized pattern</h2>
+          <span className="eyebrow">Low confidence</span>
+          <h2>No confident diagnosis</h2>
         </div>
+
         <p className="lede">
-          None of the known failure signatures matched these symptoms closely enough to report.
-          This is a gap in the knowledge base worth logging as a new signature.
+          The reported symptoms partially match a known issue, but the confidence
+          is below the acceptance threshold. This issue may be outside the
+          current knowledge base or may require further investigation.
         </p>
+
+        {result.top && (
+          <>
+            <div className="action-panel">
+              <div className="action-block">
+                <span className="field-label">Closest matching issue</span>
+                <p>{result.top.cause}</p>
+              </div>
+
+              <div className="action-block">
+                <span className="field-label">Confidence</span>
+                <p>{result.top.confidence_pct}%</p>
+              </div>
+            </div>
+          </>
+        )}
+
         <button className="submit-button" onClick={onReset}>
           Try another
         </button>
@@ -48,9 +72,29 @@ export default function DiagnosisReport({ result, onReset }) {
     );
   }
 
+  return (
+    <div className="report">
+      <div className="report-header">
+        <span className="eyebrow">No match</span>
+        <h2>Unrecognized pattern</h2>
+      </div>
+
+      <p className="lede">
+        None of the known failure signatures matched these symptoms closely
+        enough. This issue is likely outside the current knowledge base.
+      </p>
+
+      <button className="submit-button" onClick={onReset}>
+        Try another
+      </button>
+    </div>
+  );
+}
+
   const { top, other_candidates, evidence_ruled_out } = result;
   const closeSecond =
-    other_candidates?.length > 0 && top.confidence_pct - other_candidates[0].confidence_pct < 20
+    other_candidates?.length > 0 &&
+    top.confidence_pct - other_candidates[0].confidence_pct < 20
       ? other_candidates[0]
       : null;
 
@@ -68,8 +112,8 @@ export default function DiagnosisReport({ result, onReset }) {
       {closeSecond && (
         <div className="close-call-note">
           <strong>Worth double-checking:</strong> "{closeSecond.cause}" scored close (
-          {closeSecond.confidence_pct}%). Don't act on this diagnosis alone if the two are hard to
-          tell apart.
+          {closeSecond.confidence_pct}%).
+          Don't act on this diagnosis alone if the two are hard to tell apart.
         </div>
       )}
 
@@ -83,14 +127,14 @@ export default function DiagnosisReport({ result, onReset }) {
           Customer view
         </button>
         <button
-        role="tab"
-        aria-selected={viewMode === "staff"}
-        className={`toggle-tab ${viewMode === "staff" ? "active" : ""}`}
-        onClick={() => setViewMode("staff")}
+          role="tab"
+          aria-selected={viewMode === "staff"}
+          className={`toggle-tab ${viewMode === "staff" ? "active" : ""}`}
+          onClick={() => setViewMode("staff")}
         >
-        Staff view
+          Staff view
         </button>
-        </div>
+      </div>
 
       {viewMode === "staff" ? (
         <StaffView result={result} />
@@ -100,7 +144,9 @@ export default function DiagnosisReport({ result, onReset }) {
             <div className="evidence-column">
               <h3>Evidence matched</h3>
               <ul className="evidence-list matched">
-                {top.evidence_matched.length === 0 && <li className="empty">No direct evidence matched.</li>}
+                {top.evidence_matched.length === 0 && (
+                  <li className="empty">No direct evidence matched.</li>
+                )}
                 {top.evidence_matched.map((item) => (
                   <li key={item.label}>
                     <span className="mark">✓</span>
@@ -113,7 +159,11 @@ export default function DiagnosisReport({ result, onReset }) {
             <div className="evidence-column">
               <h3>Evidence ruled out</h3>
               <ul className="evidence-list ruled-out">
-                {evidence_ruled_out.length === 0 && <li className="empty">Nothing actively ruled out yet.</li>}
+                {evidence_ruled_out.length === 0 && (
+                  <li className="empty">
+                    Nothing actively ruled out yet.
+                  </li>
+                )}
                 {evidence_ruled_out.map((label) => (
                   <li key={label}>
                     <span className="mark">✕</span>
@@ -129,13 +179,17 @@ export default function DiagnosisReport({ result, onReset }) {
               <span className="field-label">Recommended action</span>
               <p>{top.recommended_action}</p>
             </div>
+
             <div className="action-block">
               <span className="field-label">Estimated resolution time</span>
               <p>{top.estimated_resolution_time}</p>
             </div>
+
             {!top.user_fixable && (
               <div className="action-block escalation">
-                <span className="field-label">Escalation path if unresolved</span>
+                <span className="field-label">
+                  Escalation path if unresolved
+                </span>
                 <p>{top.escalation_target.replaceAll("_", " ")}</p>
               </div>
             )}
@@ -154,6 +208,7 @@ export default function DiagnosisReport({ result, onReset }) {
         <button className="ghost-button" onClick={handleCopy}>
           {copied ? "Copied" : "Copy report"}
         </button>
+
         <button className="ghost-button" onClick={handleDownload}>
           Download .txt
         </button>
